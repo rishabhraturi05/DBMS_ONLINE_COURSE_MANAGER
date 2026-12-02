@@ -36,7 +36,12 @@ FROM student s
 WHERE (s.student_id IN 
 (SELECT g.student_id 
 FROM grades g 
-WHERE (g.marks > (SELECT AVG(marks) FROM grades))));
+WHERE (g.marks >= (SELECT AVG(marks) FROM grades))));
+
+SELECT DISTINCT s.First_Name, s.Last_Name
+FROM Student s
+JOIN Grades g ON s.Student_Id = g.Student_Id
+WHERE g.Marks >= (SELECT AVG(Marks) FROM Grades);
 
 -- Display the first name of students, course name, and marks obtained by each student.
 SELECT s.First_Name, c.Course_Name, g.marks
