@@ -47,7 +47,10 @@ DELIMITER ;
 CALL Update_Email(1, 'ravi_new@gmail.com');
 
 
--- Trigger — Automatic Grade Assignment
+-- Trigger — Automatic Grade Assignment (on insert and on update)
+DROP TRIGGER IF EXISTS Auto_Grade;
+DROP TRIGGER IF EXISTS Auto_Grade_Update;
+
 DELIMITER //
 CREATE TRIGGER Auto_Grade
 BEFORE INSERT
@@ -65,8 +68,24 @@ BEGIN
     ELSE SET NEW.Grade = 'F';
     END IF;
 END //
-DELIMITER ;
 
+CREATE TRIGGER Auto_Grade_Update
+BEFORE UPDATE
+ON Grades
+FOR EACH ROW
+BEGIN
+    IF NEW.Marks >= 85 
+    THEN SET NEW.Grade = 'A+';
+    ELSEIF NEW.Marks >= 80 
+    THEN SET NEW.Grade = 'A';
+    ELSEIF NEW.Marks >= 70 
+    THEN SET NEW.Grade = 'B';
+    ELSEIF NEW.Marks >= 50 
+    THEN SET NEW.Grade = 'C';
+    ELSE SET NEW.Grade = 'F';
+    END IF;
+END //
+DELIMITER ;
 
 -- View — Grade Report
 CREATE VIEW Grade_Report AS
@@ -79,15 +98,25 @@ SELECT * FROM Grade_Report;
 
 
 -- Procedure + Transaction — Safe Student Delete
+DROP PROCEDURE IF EXISTS Delete_Student;
+
 DELIMITER //
 CREATE PROCEDURE Delete_Student(IN p_student_id INT)
 BEGIN
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
     START TRANSACTION;
+    DELETE FROM Submission
+    WHERE Student_Id = p_student_id;
     DELETE FROM Grades
     WHERE Student_Id = p_student_id;
-    DELETE FROM Enrolls
+    DELETE FROM Student_Phone
     WHERE Student_Id = p_student_id;
-    DELETE FROM Submission
+    DELETE FROM Enrolls
     WHERE Student_Id = p_student_id;
     DELETE FROM Student
     WHERE Student_Id = p_student_id;
